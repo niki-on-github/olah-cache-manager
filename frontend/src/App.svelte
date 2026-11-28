@@ -6,6 +6,8 @@
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw'
 	import HardDrive from '@lucide/svelte/icons/hard-drive'
 	import Brush from '@lucide/svelte/icons/brush-cleaning'
+	import Database from '@lucide/svelte/icons/database'
+	import Download from '@lucide/svelte/icons/download'
 	import { Toaster } from '$lib/components/ui/sonner'
 	import { Button } from '$lib/components/ui/button'
 	import * as Tabs from '$lib/components/ui/tabs'
@@ -26,6 +28,9 @@
 
 	const TAB_KEY = 'olah-cm.tab'
 	let tab = $state('cache')
+	// Underlined tab bar: big hit area, a primary-coloured bar under the active tab.
+	const tabClass =
+		'h-auto flex-none rounded-none px-4 py-2.5 text-base hover:bg-muted/50 data-[state=active]:after:bg-primary group-data-horizontal/tabs:after:bottom-[-1px] group-data-horizontal/tabs:after:h-[3px]'
 	try {
 		tab = localStorage.getItem(TAB_KEY) ?? 'cache'
 	} catch {
@@ -146,10 +151,10 @@
 	</section>
 
 	<Tabs.Root bind:value={tab} class="mt-8">
-		<Tabs.List>
-			<Tabs.Trigger value="cache">Cache</Tabs.Trigger>
-			<Tabs.Trigger value="downloads">
-				Downloads
+		<Tabs.List variant="line" class="w-full justify-start gap-0 border-b p-0 group-data-horizontal/tabs:h-auto">
+			<Tabs.Trigger value="cache" class={tabClass}><Database /> Cache</Tabs.Trigger>
+			<Tabs.Trigger value="downloads" class={tabClass}>
+				<Download /> Downloads
 				{#if live.activeCount}
 					<span class="bg-info text-background ml-1 rounded-full px-1.5 text-[0.65rem] font-semibold tabular-nums"
 						>{live.activeCount}</span
