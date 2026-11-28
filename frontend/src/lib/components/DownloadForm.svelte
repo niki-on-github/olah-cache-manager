@@ -12,7 +12,6 @@
 	import { Input } from '$lib/components/ui/input'
 	import { Label } from '$lib/components/ui/label'
 	import { Checkbox } from '$lib/components/ui/checkbox'
-	import * as Select from '$lib/components/ui/select'
 	import * as Tabs from '$lib/components/ui/tabs'
 	import * as Card from '$lib/components/ui/card'
 	import { api, ApiError, type FilesResponse, type Info, type RepoType } from '$lib/api'
@@ -22,11 +21,7 @@
 	let { info, cacheTotal }: { info: Info | null; cacheTotal: number } = $props()
 
 	type Mode = 'repo' | 'select' | 'file'
-	const TYPES: { value: RepoType; label: string }[] = [
-		{ value: 'models', label: 'Model' },
-		{ value: 'datasets', label: 'Dataset' },
-		{ value: 'spaces', label: 'Space' },
-	]
+	const TYPE_LABEL: Record<RepoType, string> = { models: 'model', datasets: 'dataset', spaces: 'Space' }
 
 	let ref = $state('')
 	let rtype = $state<RepoType>('models')
@@ -51,27 +46,26 @@
 	const key = $derived(org && repo ? `${rtype}/${org}/${repo}@${revision}` : '')
 	const listingFresh = $derived(listing !== null && listingKey === key)
 
-	// Parse the reference (org/repo or pasted HF URL) as the user types.
+	// Parse the pasted HF URL as the user types; the repo type comes from the URL.
 	let parseTimer: ReturnType<typeof setTimeout> | undefined
 	function onRefInput() {
 		clearTimeout(parseTimer)
 		parseTimer = setTimeout(parseNow, 250)
 	}
-	// Only re-apply a parsed reference when the text (or type) actually changed, so
-	// blurring the field does not undo a mode the user picked after pasting a URL.
+	// Only re-apply a parsed reference when the text actually changed, so blurring
+	// the field does not undo a mode the user picked after pasting a URL.
 	let lastParsed = ''
 	async function parseNow() {
 		const text = ref.trim()
-		const sig = `${rtype}|${text}`
-		if (sig === lastParsed) return
-		lastParsed = sig
+		if (text === lastParsed) return
+		lastParsed = text
 		if (!text) {
 			org = repo = ''
 			parseError = null
 			return
 		}
 		try {
-			const r = await api.parse(text, rtype)
+			const r = await api.parse(text)
 			org = r.org
 			repo = r.repo
 			rtype = r.rtype
@@ -80,7 +74,6 @@
 				mode = 'file'
 				singlePath = r.path
 			}
-			lastParsed = `${rtype}|${text}` // rtype may have come from the URL
 			parseError = null
 		} catch (e) {
 			org = repo = ''
@@ -220,7 +213,7 @@
 	</Card.Header>
 	<Card.Content>
 		<form class="space-y-5" onsubmit={submit}>
-			<div class="grid gap-3 sm:grid-cols-[1fr_9rem_10rem]">
+			<div class="grid gap-3 sm:grid-cols-[1fr_10rem]">
 				<div class="space-y-1.5">
 					<Label for="ref">Repository</Label>
 					<Input
@@ -228,7 +221,7 @@
 						bind:value={ref}
 						oninput={onRefInput}
 						onblur={parseNow}
-						placeholder="org/repo or https://huggingface.co/…"
+						placeholder="https://huggingface.co/org/repo"
 						autocomplete="off"
 						spellcheck={false}
 						class="font-mono"
@@ -237,20 +230,9 @@
 						<p class="text-destructive text-xs">{parseError}</p>
 					{:else if key}
 						<p class="text-muted-foreground text-xs">
-							<span class="font-mono">{org}/{repo}</span> · {rtype}
+							<span class="font-mono">{org}/{repo}</span> · {TYPE_LABEL[rtype]}
 						</p>
 					{/if}
-				</div>
-				<div class="space-y-1.5">
-					<Label>Type</Label>
-					<Select.Root type="single" bind:value={rtype} onValueChange={() => ref && parseNow()}>
-						<Select.Trigger class="w-full">{TYPES.find((t) => t.value === rtype)?.label}</Select.Trigger>
-						<Select.Content>
-							{#each TYPES as t (t.value)}
-								<Select.Item value={t.value} label={t.label}>{t.label}</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
 				</div>
 				<div class="space-y-1.5">
 					<Label for="rev">Revision</Label>

@@ -104,10 +104,16 @@ def delete(body: RepoKey, request: Request):
 # -------------------------------------------------------------- repo lookup
 
 
-@router.get("/parse")
-def parse(ref: str, rtype: str = "models"):
+class ParseRequest(BaseModel):
+    ref: str
+
+
+# POST with a JSON body, not a query string: the OIDC proxy in front of the
+# manager was observed dropping the ``ref`` query parameter.
+@router.post("/parse")
+def parse(body: ParseRequest):
     try:
-        return parse_ref(ref, default_type=rtype).as_dict()
+        return parse_ref(body.ref).as_dict()
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 

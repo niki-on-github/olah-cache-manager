@@ -5,8 +5,6 @@ from manager.jobs import select_files
 
 
 @pytest.mark.parametrize("text,expected", [
-    ("org/repo", ("models", "org", "repo", None, None)),
-    ("datasets/org/repo", ("datasets", "org", "repo", None, None)),
     ("https://huggingface.co/org/repo", ("models", "org", "repo", None, None)),
     ("hf.co/org/repo", ("models", "org", "repo", None, None)),
     ("https://huggingface.co/org/repo/tree/dev/sub", ("models", "org", "repo", "dev", None)),
@@ -20,7 +18,10 @@ def test_parse_ref(text, expected):
     assert (r.rtype, r.org, r.repo, r.revision, r.path) == expected
 
 
-@pytest.mark.parametrize("text", ["", "repo", "https://example.com/org/repo", "org/..", "org/repo/weird"])
+@pytest.mark.parametrize("text", [
+    "", "repo", "org/repo", "datasets/org/repo", "https://example.com/org/repo",
+    "https://huggingface.co/org/..", "https://huggingface.co/org/repo/weird",
+])
 def test_parse_ref_rejects(text):
     with pytest.raises(ValueError):
         parse_ref(text)

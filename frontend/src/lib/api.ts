@@ -152,7 +152,7 @@ export const api = {
 	repos: () => request<ReposResponse>('GET', '/api/repos'),
 	deleteRepo: (rtype: RepoType, org: string, repo: string) =>
 		request<{ ok: boolean; freed: number; skipped_busy: number }>('POST', '/api/delete', { rtype, org, repo }),
-	parse: (ref: string, rtype: RepoType) => request<RepoRef>('GET', `/api/parse?${q({ ref, rtype })}`),
+	parse: (ref: string) => request<RepoRef>('POST', '/api/parse', { ref }),
 	files: (rtype: RepoType, org: string, repo: string, revision: string) =>
 		request<FilesResponse>('GET', `/api/files?${q({ rtype, org, repo, revision })}`),
 	jobs: () => request<{ jobs: Job[] }>('GET', '/api/downloads'),

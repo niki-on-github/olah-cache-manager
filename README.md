@@ -30,8 +30,8 @@ live progress.
 - Deletion is **off by default** (`MANAGER_DELETE_ENABLED=false`); the UI still
   lists repos read-only until you enable it.
 - **Downloads into the cache** (always on):
-  - enter `org/repo` or paste any `huggingface.co` URL (`/tree/<rev>`,
-    `/blob/<rev>/<file>`, `/resolve/…`, `datasets/…`, `spaces/…`);
+  - paste a `huggingface.co` URL (`/tree/<rev>`, `/blob/<rev>/<file>`,
+    `/resolve/…`, `datasets/…`, `spaces/…`); the repo type comes from the URL;
   - *whole repo* (optional include/exclude globs such as `*.safetensors`),
     *select files* (file tree with sizes, glob/substring filter) or *single file*;
   - shows the total size and warns when it exceeds free disk space or would push
@@ -163,7 +163,7 @@ auth (see the deployment example below).
 | `GET` | `/api/info` | config summary + disk usage |
 | `GET` | `/api/repos` | cached repos with size/entries/last access |
 | `POST` | `/api/delete` | JSON `{rtype, org, repo}` → evict repo (403 if disabled) |
-| `GET` | `/api/parse?ref=&rtype=` | parse `org/repo` or an HF URL |
+| `POST` | `/api/parse` | JSON `{ref}` → parse a huggingface.co URL into `{rtype, org, repo, revision, path}` |
 | `GET` | `/api/files?rtype=&org=&repo=&revision=` | resolved SHA + file list with sizes |
 | `GET` | `/api/downloads` | all jobs (summaries) |
 | `POST` | `/api/downloads` | JSON `{rtype, org, repo, revision, files: [..] \| null, include: [], exclude: []}` → new job |
@@ -203,7 +203,7 @@ network namespace (just like the sidecar in a pod):
 ```sh
 docker volume create olah-demo
 docker run -d --name olah -p 8091:8091 -v olah-demo:/data/repos \
-  xiahan2019/olah:0.5.4 --host 0.0.0.0 --port 8090 --repos-path /data/repos
+  xiahan2019/olah:0.5.6 --host 0.0.0.0 --port 8090 --repos-path /data/repos
 docker run --rm --network container:olah --user 0 -v olah-demo:/data/repos \
   -e MANAGER_DELETE_ENABLED=true olah-cache-manager
 ```
@@ -216,7 +216,7 @@ to static files that FastAPI serves; there is no Node at runtime.
 
 ```sh
 # backend tests: run inside the pinned olah image (needs olah's own modules)
-docker run --rm -v "$PWD":/src -w /src --entrypoint sh xiahan2019/olah:0.5.4 \
+docker run --rm -v "$PWD":/src -w /src --entrypoint sh xiahan2019/olah:0.5.6 \
   -c "pip install -q pytest pytest-asyncio && python -m pytest -q"
 
 # frontend dev server with hot reload; proxies /api to the backend on :8091

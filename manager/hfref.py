@@ -1,4 +1,4 @@
-"""Parse user input (``org/repo`` or a pasted huggingface.co URL) into a repo reference."""
+"""Parse a pasted huggingface.co URL into a repo reference."""
 
 from __future__ import annotations
 
@@ -30,10 +30,10 @@ class RepoRef:
         }
 
 
-def parse_ref(text: str, default_type: str = "models") -> RepoRef:
-    """Parse ``org/repo``, ``datasets/org/repo`` or an HF URL.
+def parse_ref(text: str) -> RepoRef:
+    """Parse a Hugging Face URL; the repo type comes from its path.
 
-    Accepted URL shapes (``hf.co`` too)::
+    Accepted URL shapes (``hf.co`` and a missing ``https://`` too)::
 
         https://huggingface.co/<org>/<repo>
         https://huggingface.co/<org>/<repo>/tree/<rev>[/<dir>]
@@ -46,14 +46,14 @@ def parse_ref(text: str, default_type: str = "models") -> RepoRef:
     raw = (text or "").strip()
     if not raw:
         raise ValueError("empty repository reference")
-    if "://" in raw or raw.split("/", 1)[0] in _HF_HOSTS:
-        url = urlparse(raw if "://" in raw else "https://" + raw)
-        if url.hostname not in _HF_HOSTS:
-            raise ValueError(f"not a huggingface.co URL: {url.hostname}")
-        raw = url.path
-    parts = [unquote(p) for p in raw.strip("/").split("/") if p]
+    if "://" not in raw and raw.split("/", 1)[0] not in _HF_HOSTS:
+        raise ValueError("paste a full URL, e.g. https://huggingface.co/<org>/<repo>")
+    url = urlparse(raw if "://" in raw else "https://" + raw)
+    if url.hostname not in _HF_HOSTS:
+        raise ValueError(f"not a huggingface.co URL: {url.hostname}")
+    parts = [unquote(p) for p in url.path.strip("/").split("/") if p]
 
-    rtype = default_type
+    rtype = "models"
     if parts and parts[0] in _TYPE_PREFIX:
         rtype = _TYPE_PREFIX[parts.pop(0)]
     if rtype not in REPO_TYPES:
