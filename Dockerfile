@@ -1,5 +1,5 @@
 # --- frontend: Svelte 5 + Vite + Tailwind + shadcn-svelte -> static files --------
-FROM --platform=$BUILDPLATFORM docker.io/library/node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS ui
+FROM --platform=$BUILDPLATFORM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS ui
 WORKDIR /src/frontend
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
@@ -13,7 +13,7 @@ RUN pnpm build
 # cache-eviction primitives (olah.utils.disk_utils). Pinned to the same digest the
 # olah mirror deployment runs; Renovate keeps it current.
 # renovate: datasource=docker depName=xiahan2019/olah
-FROM docker.io/xiahan2019/olah:0.5.4@sha256:3cb705a004bcedb63d7cc021fe9de0f9506ed768369aed92eb510fb6b51da2a2
+FROM docker.io/xiahan2019/olah:0.5.6@sha256:938ed54a1e18e0ebaab5222a942bd654a668d51c6d7c640e6c57f42698e38201
 
 LABEL org.opencontainers.image.title="olah-cache-manager" \
       org.opencontainers.image.description="Web UI to list, delete and pre-fill olah HuggingFace mirror cache entries" \
