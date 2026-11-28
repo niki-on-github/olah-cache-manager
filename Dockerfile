@@ -1,8 +1,9 @@
 # --- frontend: Svelte 5 + Vite + Tailwind + shadcn-svelte -> static files --------
 FROM --platform=$BUILDPLATFORM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS ui
 WORKDIR /src/frontend
-RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
+# node 25+ no longer ships corepack: install the pnpm version pinned in packageManager.
+RUN npm install -g --no-fund --no-audit "$(node -p "require('./package.json').packageManager")"
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 # vite writes to ../static (see vite.config.ts)
