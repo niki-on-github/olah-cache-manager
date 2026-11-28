@@ -5,6 +5,12 @@
 README.md
 LICENSE
 renovate.json
-__pycache__
+tests
+pyproject.toml
+static
+**/node_modules
+**/__pycache__
 *.pyc
 .venv
+.pytest_cache
+.pnpm-store

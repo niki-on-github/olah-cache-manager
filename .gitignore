@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 .env
+.pytest_cache/
+# built frontend (vite -> ../static), served by FastAPI
+/static/
+frontend/node_modules/
+.pnpm-store/

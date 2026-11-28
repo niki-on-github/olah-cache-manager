@@ -11,9 +11,34 @@
   "packageRules": [
     {
       "description": "Keep the olah base image and the mirror deployment in lockstep",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["xiahan2019/olah"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "xiahan2019/olah"
+      ],
       "groupName": "olah base image"
+    },
+    {
+      "description": "Group frontend (pnpm) non-major updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "frontend dependencies"
+    },
+    {
+      "description": "Frontend major updates need a human look (shadcn/bits-ui/svelte/tailwind)",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
     }
   ]
 }

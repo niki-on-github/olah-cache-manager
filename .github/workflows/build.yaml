@@ -11,7 +11,38 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Backend tests run inside the olah base image: the manager imports olah's
+      # own cache helpers, so the tests must run against the exact pinned version.
+      - name: Backend tests (pytest in the olah base image)
+        run: |
+          BASE=$(sed -n 's/^FROM \(docker.io\/xiahan2019\/olah[^ ]*\).*/\1/p' Dockerfile)
+          docker run --rm -v "$PWD":/src -w /src --entrypoint sh "$BASE" -c \
+            "pip install -q --root-user-action=ignore pytest pytest-asyncio && python -m pytest -q -p no:cacheprovider"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Frontend check & build
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm build
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read

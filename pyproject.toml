@@ -1,0 +1,11 @@
+[project]
+name = "olah-cache-manager"
+version = "0.2.0"
+description = "Web UI to list, delete and pre-fill olah HuggingFace mirror cache entries"
+requires-python = ">=3.12"
+# Runtime deps (fastapi, httpx, portalocker, olah) come from the olah base image.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
