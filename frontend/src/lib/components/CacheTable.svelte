@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner'
 	import Trash2 from '@lucide/svelte/icons/trash-2'
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle'
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down'
 	import ArrowUp from '@lucide/svelte/icons/arrow-up'
 	import ArrowDown from '@lucide/svelte/icons/arrow-down'
@@ -158,7 +159,11 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={deleting}>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action variant="destructive" disabled={deleting} onclick={confirmDelete}>
-				<Trash2 /> Evict
+				{#if deleting}
+					<LoaderCircle class="animate-spin" /> Evicting…
+				{:else}
+					<Trash2 /> Evict
+				{/if}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
