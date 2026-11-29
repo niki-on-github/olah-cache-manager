@@ -22,6 +22,18 @@ export interface Info {
 	disk: Disk | null
 }
 
+export interface CachedRevision {
+	sha: string
+	size: number
+	mtime: number
+	entries: number
+	files: number
+	/** commit date (``lastModified`` from olah's cached revision metadata), epoch seconds */
+	date: number | null
+	/** cached branch/tag names currently pointing at this SHA */
+	refs: string[]
+}
+
 export interface CachedRepo {
 	type: RepoType
 	org: string
@@ -30,6 +42,8 @@ export interface CachedRepo {
 	mtime: number
 	entries: number
 	files: number
+	revisions: CachedRevision[]
+	refs: Record<string, string>
 }
 
 export interface ReposResponse {
@@ -150,8 +164,13 @@ const q = (params: Record<string, string>) => new URLSearchParams(params).toStri
 export const api = {
 	info: () => request<Info>('GET', '/api/info'),
 	repos: () => request<ReposResponse>('GET', '/api/repos'),
-	deleteRepo: (rtype: RepoType, org: string, repo: string) =>
-		request<{ ok: boolean; freed: number; skipped_busy: number }>('POST', '/api/delete', { rtype, org, repo }),
+	deleteRepo: (rtype: RepoType, org: string, repo: string, revisions: string[] | null = null) =>
+		request<{ ok: boolean; freed: number; skipped_busy: number }>('POST', '/api/delete', {
+			rtype,
+			org,
+			repo,
+			revisions,
+		}),
 	parse: (ref: string) => request<RepoRef>('POST', '/api/parse', { ref }),
 	files: (rtype: RepoType, org: string, repo: string, revision: string) =>
 		request<FilesResponse>('GET', `/api/files?${q({ rtype, org, repo, revision })}`),

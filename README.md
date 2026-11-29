@@ -27,6 +27,17 @@ live progress.
     `meta.lock`; an entry olah is mid-open/create/resize on is **skipped**, not
     corrupted;
   - loose cached API responses (`*.json` + `*.json.body`) are removed too.
+- **Per-revision eviction.** olah stores file data per commit
+  (`files/<type>/<org>/<repo>/resolve/<sha>/…`), so after a repo gets a new commit
+  the old copy stays until LRU pruning reaches it. Expand a repo to see each cached
+  revision with its **commit date** (`lastModified`, read from olah's cached
+  revision metadata, so no Hub request), size, last access, a **latest** badge and
+  the branches/tags pointing at it (e.g. `main`). You can evict a single revision, or
+  **prune** every revision except the newest and those a ref points at. Evicting a
+  revision removes its file entries (lock-checked as above), its per-commit API
+  metadata (`revision`, `tree`, `commits`, `paths-info`) and any cached ref alias
+  pointing at it, so olah resolves that ref again. A revision with an active
+  download job is refused (409).
 - Deletion is **off by default** (`MANAGER_DELETE_ENABLED=false`); the UI still
   lists repos read-only until you enable it.
 - **Downloads into the cache** (always on):
@@ -161,8 +172,8 @@ auth (see the deployment example below).
 | `GET` | `/` | web UI (static Svelte build) |
 | `GET` | `/healthz` | liveness/readiness JSON |
 | `GET` | `/api/info` | config summary + disk usage |
-| `GET` | `/api/repos` | cached repos with size/entries/last access |
-| `POST` | `/api/delete` | JSON `{rtype, org, repo}` → evict repo (403 if disabled) |
+| `GET` | `/api/repos` | cached repos with size/entries/last access, plus `revisions: [{sha, date, refs, size, files, entries, mtime}]` (newest first) and `refs: {name: sha}` |
+| `POST` | `/api/delete` | JSON `{rtype, org, repo, revisions?: [sha, …]}` → evict the repo, or only the given commit SHAs (403 if disabled, 409 if a revision has an active download) |
 | `POST` | `/api/parse` | JSON `{ref}` → parse a huggingface.co URL into `{rtype, org, repo, revision, path}` |
 | `GET` | `/api/files?rtype=&org=&repo=&revision=` | resolved SHA + file list with sizes |
 | `GET` | `/api/downloads` | all jobs (summaries) |

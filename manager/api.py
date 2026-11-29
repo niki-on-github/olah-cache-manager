@@ -83,22 +83,49 @@ def repos(request: Request):
     }
 
 
-class RepoKey(BaseModel):
+class DeleteRequest(BaseModel):
     rtype: str
     org: str
     repo: str
+    revisions: Optional[List[str]] = Field(
+        default=None, description="commit SHAs to evict; null = the whole repo"
+    )
+
+
+# Jobs in these states may still write into their pinned revision.
+_FINISHED = {"done", "partial", "failed", "cancelled"}
 
 
 @router.post("/delete")
-def delete(body: RepoKey, request: Request):
+def delete(body: DeleteRequest, request: Request):
     s = request.app.state.settings
     if not s.delete_enabled:
         raise HTTPException(403, "deletion disabled (set MANAGER_DELETE_ENABLED=true)")
     _check_repo(body.rtype, body.org, body.repo)
     if not cache.repo_exists(s.repos_path, body.rtype, body.org, body.repo):
         raise HTTPException(404, "repository is not cached")
-    freed, skipped = cache.delete_repo(s.repos_path, body.rtype, body.org, body.repo)
-    return {"ok": True, "repo": f"{body.org}/{body.repo}", "freed": freed, "skipped_busy": skipped}
+    name = f"{body.org}/{body.repo}"
+    if body.revisions is None:
+        freed, skipped = cache.delete_repo(s.repos_path, body.rtype, body.org, body.repo)
+        return {"ok": True, "repo": name, "freed": freed, "skipped_busy": skipped}
+
+    shas = list(dict.fromkeys(body.revisions))
+    if not shas:
+        raise HTTPException(400, "no revisions selected")
+    bad = [r for r in shas if not cache.valid_sha(r)]
+    if bad:
+        raise HTTPException(400, f"invalid revision (expected a 40-char commit SHA): {bad[0]}")
+    busy = [
+        j for j in _mgr(request).jobs.values()
+        if j.status not in _FINISHED and j.sha in shas
+        and (j.rtype, j.org, j.repo) == (body.rtype, body.org, body.repo)
+    ]
+    if busy:
+        raise HTTPException(
+            409, f"revision {busy[0].sha[:10]} has an active download job; cancel it first"
+        )
+    freed, skipped = cache.delete_revisions(s.repos_path, body.rtype, body.org, body.repo, shas)
+    return {"ok": True, "repo": name, "revisions": shas, "freed": freed, "skipped_busy": skipped}
 
 
 # -------------------------------------------------------------- repo lookup
